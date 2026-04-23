@@ -1,0 +1,40 @@
+# Build outputs
+build/
+**/build/
+*.o
+
+# Editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Toolchain archives
+tools/arm-gnu-toolchain-*.tar.xz
+tools/*.tar.xz
+tools/*.tar.gz
+
+# Python venv
+venv/
+venv/
+
+# Docker (optional, not needed in repo)
+Dockerfile
+docker-helper.sh
+
+# Local setup scripts (not needed in repo)
+create-minimal-toolchain.sh
+install-toolchain.sh
+test-env.sh
+
+# Debian packages
+tools/*.deb
+
+# Test files
+test_native
+test_native.c

@@ -1,0 +1,4 @@
+#!/bin/bash
+echo "ARM GCC toolchain not fully installed."
+echo "See arm-none-eabi-gcc for installation instructions."
+exit 1

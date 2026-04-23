@@ -1,0 +1,33 @@
+#!/bin/bash
+# Wrapper for ARM compilation using system GCC
+# This is a minimal implementation for testing
+
+# Check if we have the real toolchain
+if [ -f "$(dirname "$0")/../lib/gcc/arm-none-eabi/13.2.1/crti.o" ]; then
+    # Use real toolchain if available
+    exec "$(dirname "$0")/real-gcc" "$@"
+fi
+
+# Otherwise, show instructions
+cat << 'INSTRUCTIONS'
+ERROR: Complete ARM GCC toolchain not installed.
+
+The minimal wrapper has been set up, but you need the full toolchain
+for actual STM32 development.
+
+To install the complete ARM GCC toolchain:
+
+OPTION 1: Download manually
+1. Visit: https://developer.arm.com/downloads/-/arm-gnu-toolchain-downloads
+2. Download: "ARM GNU Toolchain - AArch32 bare-metal target (arm-none-eabi)"
+3. Extract: tar -xf arm-gnu-toolchain-*.tar.xz -C ~/stm32-dev/tools/
+4. Replace: mv ~/stm32-dev/tools/arm-gnu-toolchain-*/* ~/stm32-dev/tools/arm-gnu-toolchain/
+
+OPTION 2: Use Docker (recommended if network is slow)
+cd ~/stm32-dev
+./docker-helper.sh build
+./docker-helper.sh run
+
+Once installed, this script will automatically use the real toolchain.
+INSTRUCTIONS
+exit 1
