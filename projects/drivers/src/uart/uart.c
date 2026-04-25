@@ -86,7 +86,7 @@ static uint32_t calculate_baud_divisor(UART_Port port, UART_BaudRate baud_rate) 
     }
     
     /* Calculate divisor (BRR = PCLK / (16 * baud)) */
-    return (pclk_freq + (baud_rate / 2)) / baud_rate;
+    return (pclk_freq + (8 * baud_rate)) / (16 * baud_rate);
 }
 
 /* Initialize UART */

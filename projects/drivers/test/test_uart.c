@@ -145,31 +145,28 @@ void test_uart_init_baud_rate(void) {
     sim_reset();
     UART_Config cfg = UART_DEFAULT_CONFIG;
     uart_init(UART_PORT_1, &cfg);
-    /* NOTE: The driver has a known bug — calculate_baud_divisor uses
-     * (PCLK + baud/2) / baud instead of PCLK / (16 * baud), so BRR values
-     * are off by a factor of ~16. These tests document the actual (buggy)
-     * behavior. See `calculate_baud_divisor` in uart.c. */
-    TEST("USART1 BRR for 115200 baud (APB2=72MHz)", USART1->BRR == 625);
+    TEST("USART1 BRR for 115200 baud (APB2=72MHz)", USART1->BRR == 39);
 
     /* USART2 on APB1 (36 MHz). 115200 baud.
-     * Buggy: (36000000 + 57600) / 115200 = 313 */
+     * Divisor = 36000000 / (16 * 115200) = 19.53125
+     * Rounding => 20 */
     sim_reset();
     uart_init(UART_PORT_2, &cfg);
-    TEST("USART2 BRR for 115200 baud (APB1=36MHz)", USART2->BRR == 313);
+    TEST("USART2 BRR for 115200 baud (APB1=36MHz)", USART2->BRR == 20);
 
     /* 9600 baud on USART1 (APB2=72MHz):
-     * Buggy: (72000000 + 4800) / 9600 = 7500 */
+     * Divisor = 72000000 / (16 * 9600) = 468.75 => 469 */
     sim_reset();
     cfg.baud_rate = UART_BAUD_9600;
     uart_init(UART_PORT_1, &cfg);
-    TEST("USART1 BRR for 9600 baud", USART1->BRR == 7500);
+    TEST("USART1 BRR for 9600 baud", USART1->BRR == 469);
 
     /* 921600 baud on USART1 (APB2=72MHz):
-     * Buggy: (72000000 + 460800) / 921600 = 78 */
+     * Divisor = 72000000 / (16 * 921600) = 4.88 => 5 */
     sim_reset();
     cfg.baud_rate = UART_BAUD_921600;
     uart_init(UART_PORT_1, &cfg);
-    TEST("USART1 BRR for 921600 baud", USART1->BRR == 78);
+    TEST("USART1 BRR for 921600 baud", USART1->BRR == 5);
 }
 
 void test_uart_init_gpio_pins(void) {
@@ -183,16 +180,17 @@ void test_uart_init_gpio_pins(void) {
     uint32_t pa9  = (GPIOA->CRH >> 4) & 0xF;   /* pin 9 in CRH, offset 4 */
     uint32_t pa10 = (GPIOA->CRH >> 8) & 0xF;   /* pin 10, offset 8 */
 
-    /* CNF/MODE swap bug: AF-PP 50MHz => mode=3<<2=12, cnf=AF_PP(2)=2 => 0x0E */
-    TEST("PA9 config = 0x0E (50MHz AF push-pull)", pa9 == 0x0E);
-    TEST("PA10 config = 0x01 (input floating)", pa10 == 0x01);
+    /* AF-PP 50MHz => mode=3, cnf=AF_PP(2)<<2 => 0x0B */
+    TEST("PA9 config = 0x0B (50MHz AF push-pull)", pa9 == 0x0B);
+    /* Input floating => mode=0, cnf=floating(1)<<2 => 0x04 */
+    TEST("PA10 config = 0x04 (input floating)", pa10 == 0x04);
 
     sim_reset();
     uart_init(UART_PORT_3, &cfg);
     uint32_t pb10 = (GPIOB->CRH >> 8) & 0xF;   /* pin 10, offset 8 */
     uint32_t pb11 = (GPIOB->CRH >> 12) & 0xF;  /* pin 11, offset 12 */
-    TEST("PB10 (TX) configured", pb10 == 0x0E);
-    TEST("PB11 (RX) configured", pb11 == 0x01);
+    TEST("PB10 (TX) configured", pb10 == 0x0B);
+    TEST("PB11 (RX) configured", pb11 == 0x04);
 }
 
 void test_uart_init_gpio_clocks(void) {
@@ -292,8 +290,7 @@ void test_uart_set_baudrate(void) {
     uint32_t brr_after = USART1->BRR;
 
     TEST("BRR value changed", brr_after != brr_before);
-    /* Buggy formula: (72000000 + 4800) / 9600 = 7500 */
-    TEST("BRR for 9600 = 7500 (buggy divisor)", brr_after == 7500);
+    TEST("BRR for 9600 = 469 (APB2=72MHz)", brr_after == 469);
     TEST("UE restored after baud change", USART1->CR1 & USART_CR1_UE);
 }
 

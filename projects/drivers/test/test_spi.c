@@ -150,11 +150,13 @@ void test_spi_init_gpio_pins(void) {
     uint32_t pa6 = (GPIOA->CRL >> 24) & 0xF;
     uint32_t pa7 = (GPIOA->CRL >> 28) & 0xF;
 
-    /* CNF/MODE swap bug applies */
-    TEST("PA4 (CS) = 0x0C (PP output 50MHz)", pa4 == 0x0C);
-    TEST("PA5 (SCK) = 0x0E (AF PP 50MHz)", pa5 == 0x0E);
-    TEST("PA6 (MISO) = 0x01 (input floating)", pa6 == 0x01);
-    TEST("PA7 (MOSI) = 0x0E (AF PP 50MHz)", pa7 == 0x0E);
+    /* PP output 50MHz => mode=3, cnf=PP(0)<<2 => 0x03
+     * AF PP 50MHz => mode=3, cnf=AF_PP(2)<<2 => 0x0B
+     * Input floating => mode=0, cnf=floating(1)<<2 => 0x04 */
+    TEST("PA4 (CS) = 0x03 (PP output 50MHz)", pa4 == 0x03);
+    TEST("PA5 (SCK) = 0x0B (AF PP 50MHz)", pa5 == 0x0B);
+    TEST("PA6 (MISO) = 0x04 (input floating)", pa6 == 0x04);
+    TEST("PA7 (MOSI) = 0x0B (AF PP 50MHz)", pa7 == 0x0B);
 
     /* PA4 should start HIGH (CS deselected) */
     TEST("PA4 CS starts HIGH (BSRR bit 4 set)", GPIOA->BSRR & (1 << 4));

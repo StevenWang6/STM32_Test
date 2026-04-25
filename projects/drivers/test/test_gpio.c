@@ -118,44 +118,44 @@ void test_gpio_config_bit_clearing(void) {
 
 /* ------------------------------------------------------------------ */
 void test_gpio_config_modes(void) {
-    printf("\n--- gpio_pin_config mode encoding (CNF/MODE swap is expected per bug) ---\n");
+    printf("\n--- gpio_pin_config mode encoding (correct CNF|MODE ordering) ---\n");
 
-    /* Input floating: mode=INPUT(0)<<2=0, cnf=floating(1) => 0x01 */
+    /* Input floating: mode=INPUT(0), cnf=floating(1)<<2 => 0x04 */
     sim_reset();
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_0, GPIO_MODE_INPUT, GPIO_CNF_INPUT_FLOATING);
-    TEST("Input floating => 0x01", (GPIOA->CRL & 0xF) == 0x01);
+    TEST("Input floating => 0x04", (GPIOA->CRL & 0xF) == 0x04);
 
-    /* Output 50MHz PP: mode=3<<2=12, cnf=PP(0) => 0x0C */
+    /* Output 50MHz PP: mode=3, cnf=PP(0)<<2 => 0x03 */
     sim_reset();
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_0, GPIO_MODE_OUTPUT_50MHZ, GPIO_CNF_OUTPUT_PUSHPULL);
-    TEST("Output 50MHz PP => 0x0C", (GPIOA->CRL & 0xF) == 0x0C);
+    TEST("Output 50MHz PP => 0x03", (GPIOA->CRL & 0xF) == 0x03);
 
-    /* Output 10MHz PP: mode=1<<2=4, cnf=PP(0) => 0x04 */
+    /* Output 10MHz PP: mode=1, cnf=PP(0)<<2 => 0x01 */
     sim_reset();
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_0, GPIO_MODE_OUTPUT_10MHZ, GPIO_CNF_OUTPUT_PUSHPULL);
-    TEST("Output 10MHz PP => 0x04", (GPIOA->CRL & 0xF) == 0x04);
+    TEST("Output 10MHz PP => 0x01", (GPIOA->CRL & 0xF) == 0x01);
 
-    /* Output 2MHz PP: mode=2<<2=8, cnf=PP(0) => 0x08 */
+    /* Output 2MHz PP: mode=2, cnf=PP(0)<<2 => 0x02 */
     sim_reset();
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_0, GPIO_MODE_OUTPUT_2MHZ, GPIO_CNF_OUTPUT_PUSHPULL);
-    TEST("Output 2MHz PP => 0x08", (GPIOA->CRL & 0xF) == 0x08);
+    TEST("Output 2MHz PP => 0x02", (GPIOA->CRL & 0xF) == 0x02);
 
-    /* Output 50MHz OD: mode=3<<2=12, cnf=OD(1) => 0x0D */
+    /* Output 50MHz OD: mode=3, cnf=OD(1)<<2 => 0x07 */
     sim_reset();
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_0, GPIO_MODE_OUTPUT_50MHZ, GPIO_CNF_OUTPUT_OPENDRAIN);
-    TEST("Output 50MHz OD => 0x0D", (GPIOA->CRL & 0xF) == 0x0D);
+    TEST("Output 50MHz OD => 0x07", (GPIOA->CRL & 0xF) == 0x07);
 
-    /* AF push-pull: mode=3<<2=12, cnf=AF_PP(2) => 0x0E */
+    /* AF push-pull: mode=3, cnf=AF_PP(2)<<2 => 0x0B */
     sim_reset();
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_0, GPIO_MODE_OUTPUT_50MHZ, GPIO_CNF_AF_PUSHPULL);
-    TEST("AF push-pull => 0x0E", (GPIOA->CRL & 0xF) == 0x0E);
+    TEST("AF push-pull => 0x0B", (GPIOA->CRL & 0xF) == 0x0B);
 
-    /* AF open-drain: mode=3<<2=12, cnf=AF_OD(3) => 0x0F */
+    /* AF open-drain: mode=3, cnf=AF_OD(3)<<2 => 0x0F */
     sim_reset();
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_0, GPIO_MODE_OUTPUT_50MHZ, GPIO_CNF_AF_OPENDRAIN);
     TEST("AF open-drain => 0x0F", (GPIOA->CRL & 0xF) == 0x0F);
 
-    /* Analog: mode=0<<2=0, cnf=analog(0) => 0x00 */
+    /* Analog: mode=0, cnf=analog(0)<<2 => 0x00 */
     sim_reset();
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_0, GPIO_MODE_INPUT, GPIO_CNF_INPUT_ANALOG);
     TEST("Analog input => 0x00", (GPIOA->CRL & 0xF) == 0x00);
@@ -168,13 +168,13 @@ void test_gpio_config_correct_offset(void) {
 
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_5, GPIO_MODE_OUTPUT_50MHZ, GPIO_CNF_OUTPUT_PUSHPULL);
     uint32_t pa5 = (GPIOA->CRL >> 20) & 0xF;
-    TEST("PA5 at bits [23:20] in CRL", pa5 == 0x0C);
+    TEST("PA5 at bits [23:20] in CRL", pa5 == 0x03);
     TEST("PA0 unaffected", (GPIOA->CRL & 0xF) == 0);
 
     sim_reset();
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_13, GPIO_MODE_OUTPUT_50MHZ, GPIO_CNF_OUTPUT_PUSHPULL);
     uint32_t pa13 = (GPIOA->CRH >> 20) & 0xF;  /* offset (13-8)*4 = 20 */
-    TEST("PA13 at bits [23:20] in CRH", pa13 == 0x0C);
+    TEST("PA13 at bits [23:20] in CRH", pa13 == 0x03);
     TEST("PA8 unaffected", (GPIOA->CRH & 0xF) == 0);
 }
 
@@ -201,9 +201,9 @@ void test_gpio_config_neighbors_unaffected(void) {
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_0, GPIO_MODE_INPUT, GPIO_CNF_INPUT_FLOATING);
     gpio_pin_config(GPIO_PORT_A, GPIO_PIN_1, GPIO_MODE_OUTPUT_50MHZ, GPIO_CNF_OUTPUT_PUSHPULL);
 
-    TEST("PA0 config unchanged after PA1 config", (GPIOA->CRL & 0xF) == 0x01);
+    TEST("PA0 config unchanged after PA1 config", (GPIOA->CRL & 0xF) == 0x04);
     uint32_t pa1 = (GPIOA->CRL >> 4) & 0xF;
-    TEST("PA1 set correctly", pa1 == 0x0C);
+    TEST("PA1 set correctly", pa1 == 0x03);
 }
 
 /* ------------------------------------------------------------------ */

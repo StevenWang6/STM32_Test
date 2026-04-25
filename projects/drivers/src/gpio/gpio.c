@@ -55,35 +55,37 @@ void gpio_pin_config(GPIO_Port port, GPIO_Pin pin, GPIO_Mode mode, GPIO_Config c
     /* Clear existing configuration */
     *config_reg &= ~(0xF << pin_offset);
     
-    /* Build configuration value */
+    /* Build configuration value — STM32 CRL/CRH per-pin format:
+     *   bits [1:0] = MODE
+     *   bits [3:2] = CNF (configuration) */
     uint32_t config_value = 0;
-    
-    /* Set mode bits */
+
+    /* Set mode bits (low 2 bits) */
     switch (mode) {
         case GPIO_MODE_INPUT:
-            config_value |= GPIO_REG_MODE_INPUT << 2;
+            config_value |= GPIO_REG_MODE_INPUT;
             break;
         case GPIO_MODE_OUTPUT_10MHZ:
-            config_value |= GPIO_REG_MODE_OUTPUT_10MHZ << 2;
+            config_value |= GPIO_REG_MODE_OUTPUT_10MHZ;
             break;
         case GPIO_MODE_OUTPUT_2MHZ:
-            config_value |= GPIO_REG_MODE_OUTPUT_2MHZ << 2;
+            config_value |= GPIO_REG_MODE_OUTPUT_2MHZ;
             break;
         case GPIO_MODE_OUTPUT_50MHZ:
-            config_value |= GPIO_REG_MODE_OUTPUT_50MHZ << 2;
+            config_value |= GPIO_REG_MODE_OUTPUT_50MHZ;
             break;
     }
-    
-    /* Set configuration bits */
+
+    /* Set configuration bits (high 2 bits) — shifted left 2 */
     switch (config) {
         case GPIO_CNF_INPUT_ANALOG:
-            config_value |= GPIO_REG_CNF_INPUT_ANALOG;
+            config_value |= GPIO_REG_CNF_INPUT_ANALOG << 2;
             break;
         case GPIO_CNF_INPUT_FLOATING:
-            config_value |= GPIO_REG_CNF_INPUT_FLOATING;
+            config_value |= GPIO_REG_CNF_INPUT_FLOATING << 2;
             break;
         case GPIO_CNF_INPUT_PULLUP_PULLDOWN:
-            config_value |= GPIO_REG_CNF_INPUT_PULLUP;
+            config_value |= GPIO_REG_CNF_INPUT_PULLUP << 2;
             /* Set ODR for pull-up/pull-down */
             if (mode == GPIO_MODE_INPUT) {
                 gpio->ODR |= (1 << pin);  /* Pull-up */
@@ -92,16 +94,16 @@ void gpio_pin_config(GPIO_Port port, GPIO_Pin pin, GPIO_Mode mode, GPIO_Config c
             }
             break;
         case GPIO_CNF_OUTPUT_PUSHPULL:
-            config_value |= GPIO_REG_CNF_OUTPUT_PP;
+            config_value |= GPIO_REG_CNF_OUTPUT_PP << 2;
             break;
         case GPIO_CNF_OUTPUT_OPENDRAIN:
-            config_value |= GPIO_REG_CNF_OUTPUT_OD;
+            config_value |= GPIO_REG_CNF_OUTPUT_OD << 2;
             break;
         case GPIO_CNF_AF_PUSHPULL:
-            config_value |= GPIO_REG_CNF_AF_PP;
+            config_value |= GPIO_REG_CNF_AF_PP << 2;
             break;
         case GPIO_CNF_AF_OPENDRAIN:
-            config_value |= GPIO_REG_CNF_AF_OD;
+            config_value |= GPIO_REG_CNF_AF_OD << 2;
             break;
     }
     
