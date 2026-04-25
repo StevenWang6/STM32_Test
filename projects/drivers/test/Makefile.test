@@ -1,0 +1,55 @@
+# Makefile.test - Build and run driver unit tests on x86
+#
+# Builds simulated versions of the STM32 driver code using
+# fake register structures, so tests run directly on the PC.
+#
+# Usage:
+#   make -f Makefile.test          # build tests
+#   make -f Makefile.test run      # build + run
+#   make -f Makefile.test clean    # remove artifacts
+
+CC = gcc
+CFLAGS = -g -Og -Wall -Wextra -Wno-unused-parameter -I test -I inc
+
+# Test sources
+TEST_DIR = test
+DRIVERS_DIR = src
+
+TEST_SRCS = \
+    $(TEST_DIR)/main_test.c \
+    $(TEST_DIR)/mcu_sim.c \
+    $(TEST_DIR)/test_gpio.c \
+    $(TEST_DIR)/test_uart.c \
+    $(TEST_DIR)/test_spi.c
+
+# Driver sources (compiled via test stm32f103xb.h that uses extern pointers)
+DRIVER_SRCS = \
+    $(DRIVERS_DIR)/gpio/gpio.c \
+    $(DRIVERS_DIR)/uart/uart.c \
+    $(DRIVERS_DIR)/spi/spi.c
+
+ALL_SRCS = $(TEST_SRCS) $(DRIVER_SRCS)
+OBJS = $(ALL_SRCS:%=build/%.o)
+
+TARGET = run_tests
+
+.PHONY: all run clean
+
+all: $(TARGET)
+
+$(TARGET): $(OBJS)
+	$(CC) $(CFLAGS) -o $@ $^
+
+# Map source paths to build tree — strip leading ./
+define obj_rule
+build/$(1).o: $(1)
+	@mkdir -p $$(@D)
+	$(CC) $(CFLAGS) -c $$< -o $$@
+endef
+$(foreach src,$(ALL_SRCS),$(eval $(call obj_rule,$(src))))
+
+run: $(TARGET)
+	./$(TARGET)
+
+clean:
+	rm -rf build $(TARGET)
